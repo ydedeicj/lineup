@@ -132,7 +132,6 @@
     </div>
     <p class="hint" id="hint"></p>
     <div class="btns">
-      <button class="btn" id="copyBtn">LINE用にコピー</button>
       <button class="btn danger" id="clearBtn">オーダーを空にする</button>
     </div>
   </section>
@@ -529,7 +528,7 @@ function renderOrder() {
   }
   $('warn').textContent = warnings.join(' ／ ');
   $('hint').textContent = selected ? '入れ替える相手をタップ（もう一度タップで解除）'
-    : '2か所タップで入れ替え（左下は打順、フィールドは守備位置）';
+    : '2か所タップで入れ替え';
 }
 
 function openPosDialog(index) {
@@ -649,23 +648,6 @@ function render() {
   renderSaved();
 }
 
-function orderText() {
-  const label = p => p.num ? `${p.name}（${p.num}）` : p.name;
-  const lines = ['【スタメン】'];
-  state.slots.slice(0, PITCHER).forEach((s, i) => {
-    const p = player(s.id);
-    lines.push(`${i + 1}番 ${s.pos || '－'} ${p ? label(p) : ''}`.trimEnd());
-  });
-  if (state.dh) {
-    const p = player(state.slots[PITCHER].id);
-    lines.push(`投手 ${p ? label(p) : ''}`.trimEnd());
-  }
-  const used = starterIds();
-  const bench = byNumber(state.players.filter(p => !used.has(p.id) && !p.absent));
-  if (bench.length) lines.push('', '【ベンチ】', bench.map(label).join('、'));
-  return lines.join('\n');
-}
-
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -703,7 +685,6 @@ $('playerForm').onsubmit = event => {
 };
 $('cancelBtn').onclick = resetForm;
 $('posClose').onclick = () => $('posDialog').close();
-$('copyBtn').onclick = () => copy(orderText());
 $('clearBtn').onclick = () => {
   if (!confirm('スタメンを全員ベンチに戻しますか？')) return;
   state.slots = emptySlots(state.dh);
