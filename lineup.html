@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>オーダー表</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+    background: #eef3f8; color: #1d2b3a;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  header { background: #174a7c; color: #fff; font-size: 14px; padding: calc(4px + env(safe-area-inset-top)) 12px 4px; text-align: center; font-weight: bold; }
+  main { max-width: 760px; margin: 0 auto; padding: 6px 10px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  h2 { font-size: 13px; background: #3b78ad; color: #fff; border-radius: 99px; text-align: center; padding: 1px; margin: 4px 0; }
+  .hint { font-size: 13px; color: #52677d; text-align: center; margin: 4px 0; }
+  .warn { font-size: 13px; background: #fff3cd; border: 1px solid #e0b64a; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+  .warn:empty { display: none; }
+  .columns { display: grid; gap: 0 16px; }
+  @media (min-width: 640px) { .columns { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+  .row { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 2px; }
+  /* 打順・ベンチのプレートは幅を抑える */
+  .row .plate { flex: 0 1 165px; }
+  .order { width: 24px; text-align: center; font-size: 22px; font-weight: 900; color: #174a7c; flex: none; }
+  .plate {
+    position: relative; flex: 1; min-width: 0; min-height: 36px; display: flex; align-items: center; justify-content: center;
+    border: 2px solid rgba(0,0,0,.25); border-radius: 8px; padding: 2px 26px; text-align: center; background: #fff;
+  }
+  .plate .num { position: absolute; left: 7px; font-size: 12px; font-weight: 700; }
+  .plate .name { flex: none; width: 4em; font-size: min(21px, 5.4vw); font-weight: 800; white-space: nowrap; }
+  /* 均等割り付け：1文字ずつに分けて、決まった幅いっぱいに並べる */
+  .plate .chars { display: flex; justify-content: space-between; transform-origin: left center; }
+  .plate .chars.single { justify-content: center; }
+  .plate.empty { border-style: dashed; background: transparent; color: #7b8da0; justify-content: center; font-size: 14px; }
+  .plate.selected { outline: 4px solid #e4572e; outline-offset: -1px; }
+  .cond, .pos { flex: none; height: 36px; border-radius: 8px; border: 2px solid rgba(0,0,0,.25); font-weight: bold; background: #fff; }
+  .cond { width: 40px; font-size: 20px; }
+  .pos { width: 46px; font-size: 18px; }
+
+  .field { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 360 / 245; border-radius: 10px; overflow: hidden; }
+  .field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .spot { position: absolute; transform: translate(-50%, -50%); width: 23%; display: flex; flex-direction: column; align-items: center; }
+  .spot .tag { font-size: 10px; font-weight: 800; line-height: 1.3; background: #1d2b3a; color: #fff; border-radius: 4px 4px 0 0; padding: 0 6px; white-space: nowrap; }
+  .spot .plate { flex: none; width: 100%; min-height: 28px; padding: 0 1px 0 17px; border-radius: 6px; }
+  .spot .plate .num { left: 3px; font-size: 9px; }
+  .spot .plate.empty { padding: 0; }
+  .spot .plate .name { font-size: min(14px, 3.4vw); }
+  .spot .plate.empty { background: rgba(255,255,255,.75); }
+
+  .order-head { display: flex; gap: 6px; margin: 4px 0; }
+  .order-head h2 { flex: 1; margin: 0; align-self: center; }
+  .dh-btn { flex: none; min-height: 30px; padding: 2px 12px; border: 2px solid #3b78ad; border-radius: 99px; background: #fff; color: #174a7c; font-size: 13px; font-weight: 800; }
+  .dh-btn.on { background: #174a7c; color: #fff; }
+
+  .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .btn { min-height: 44px; border: none; border-radius: 8px; background: #174a7c; color: #fff; font-weight: bold; padding: 8px 14px; }
+  .btn.sub { background: #dbe6f0; color: #174a7c; }
+  .btn.danger { background: #fbe3e0; color: #b3261e; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btns .btn { flex: 1 1 130px; }
+  input[type=text], input[type=number], textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #a9bccd; border-radius: 8px; background: #fff; }
+  label.field { display: block; font-size: 13px; font-weight: bold; margin-bottom: 8px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .chip { min-height: 42px; border: 2px solid #c4d2df; border-radius: 8px; background: #fff; font-weight: bold; }
+  .chip.on { border-color: #174a7c; background: #174a7c; color: #fff; }
+
+  .list-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e2e9f0; }
+  .list-item .grow { flex: 1; min-width: 0; }
+  .list-item .btn { min-height: 38px; padding: 4px 10px; font-size: 13px; }
+  .swatch { width: 10px; height: 34px; border-radius: 4px; flex: none; }
+  .meta { font-size: 12px; color: #52677d; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid #c4d2df; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; height: 50px; border: none; background: none; font-size: 14px; color: #7b8da0; font-weight: bold; }
+  nav button.active { color: #174a7c; box-shadow: inset 0 3px 0 #174a7c; }
+
+  dialog { border: none; border-radius: 14px; padding: 16px; width: min(92vw, 360px); margin: auto; color: inherit; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h3 { font-size: 16px; margin-bottom: 10px; }
+  .pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1d2b3a; color: #fff; padding: 8px 16px; border-radius: 99px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; white-space: nowrap; }
+  #toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<header>⚾ オーダー表</header>
+
+<main>
+  <section class="view active" id="view-order">
+    <div class="warn" id="warn"></div>
+    <div class="columns">
+      <div>
+        <div class="field">
+          <svg viewBox="0 0 360 270" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="360" height="270" fill="#4f9a52"/>
+            <path d="M180 245 L0 95 L0 75 Q180 -45 360 75 L360 95 Z" fill="#6cb86a"/>
+            <path d="M180 250 L80 166 Q180 50 280 166 Z" fill="#d6a872"/>
+            <path d="M180 222 L128 170 L180 125 L232 170 Z" fill="#6cb86a"/>
+            <path d="M0 95 L180 245 L360 95" fill="none" stroke="#fff" stroke-width="2"/>
+            <circle cx="180" cy="176" r="13" fill="#d6a872"/>
+            <circle cx="180" cy="242" r="19" fill="#d6a872"/>
+          </svg>
+          <div id="spots"></div>
+        </div>
+      </div>
+      <div>
+        <div class="order-head">
+          <h2>スターティングオーダー</h2>
+          <button type="button" class="dh-btn" id="dhBtn"></button>
+        </div>
+        <div id="starters"></div>
+      </div>
+    </div>
+    <p class="hint" id="hint"></p>
+    <h2>ベンチ</h2>
+    <div id="bench"></div>
+    <div id="absentArea"></div>
+    <div class="btns">
+      <button class="btn" id="copyBtn">LINE用にコピー</button>
+      <button class="btn danger" id="clearBtn">オーダーを空にする</button>
+    </div>
+  </section>
+
+  <section class="view" id="view-players">
+    <form class="card" id="playerForm">
+      <label class="field">名前
+        <input type="text" id="pName" maxlength="12" autocomplete="off" placeholder="例：やまだ">
+      </label>
+      <label class="field">背番号（任意）
+        <input type="number" id="pNum" min="0" max="999" inputmode="numeric">
+      </label>
+      <div class="field">守れるポジション（最初に選んだものがメイン）</div>
+      <div class="chips" id="posChips"></div>
+      <div class="btns">
+        <button class="btn" type="submit" id="submitBtn">登録する</button>
+        <button class="btn sub" type="button" id="cancelBtn" hidden>やめる</button>
+      </div>
+    </form>
+    <div class="card">
+      <div class="meta" id="count"></div>
+      <div id="playerList"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-save">
+    <div class="card">
+      <label class="field">今のオーダーに名前を付けて保存
+        <input type="text" id="saveName" maxlength="30" placeholder="例：春季大会 1回戦">
+      </label>
+      <button class="btn" id="saveBtn">保存する</button>
+      <div id="savedList"></div>
+    </div>
+    <div class="card">
+      <div class="field">バックアップ・機種変更</div>
+      <p class="meta">データはこのスマホのブラウザ内にだけ保存されます。ときどき書き出して控えを残してください。別のスマホに移すときは、書き出した文字を貼り付けて読み込みます。</p>
+      <div class="btns">
+        <button class="btn sub" id="exportBtn">書き出す（コピー）</button>
+        <button class="btn sub" id="importBtn">読み込む</button>
+      </div>
+      <textarea id="backupText" rows="4" placeholder="バックアップの文字をここに貼り付け"></textarea>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="order" class="active">オーダー</button>
+  <button data-view="players">選手登録</button>
+  <button data-view="save">保存</button>
+</nav>
+
+<dialog id="posDialog">
+  <h3 id="posTitle"></h3>
+  <div class="pos-grid" id="posGrid"></div>
+  <div class="btns"><button class="btn sub" id="posClose">閉じる</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const KEY = 'youth-lineup-v1';
+const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '左', '中', '右'];
+// 選手が守れるポジション（外野はまとめて「外」）
+const APTITUDES = ['投', '捕', '一', '二', '三', '遊', '外'];
+const OUTFIELD = ['左', '中', '右'];
+const COLORS = { 投: '#ffb3b3', 捕: '#a9d4ff', 一: '#ffe08a', 二: '#ffe08a', 三: '#ffe08a', 遊: '#ffe08a', 左: '#b9e8a0', 中: '#b9e8a0', 右: '#b9e8a0', 外: '#b9e8a0', DH: '#d9c8f0' };
+// プレートのサブの色を左から並べる順（投手→捕手→内野手→外野手）
+const COLOR_ORDER = [COLORS.投, COLORS.捕, COLORS.一, COLORS.外];
+// 調子: 0=指定なし
+const CONDS = [
+  { mark: '－', color: '#9aa9b8', label: '指定なし' },
+  { mark: '↑', color: '#d6336c', label: '絶好調' },
+  { mark: '↗', color: '#e8590c', label: '好調' },
+  { mark: '→', color: '#9c7a00', label: '普通' },
+  { mark: '↘', color: '#1c7ed6', label: '不調' },
+  { mark: '↓', color: '#7048e8', label: '絶不調' },
+];
+
+const $ = id => document.getElementById(id);
+// slots の 0〜8 が打順。PITCHER 番目はDH制のときの投手（打順に入らない）
+const PITCHER = 9;
+const emptySlots = (dh = false) => Array.from({ length: 10 }, (_, i) => ({ id: null, pos: dh && i === PITCHER ? '投' : '' }));
+
+let state = load();
+let selected = null;   // {type:'slot', index} | {type:'bench', id} | {type:'field', pos}
+// フィールド上の位置（左から%, 上から%）
+const SPOTS = { DH: [84, 88], 中: [50, 10], 左: [16, 22], 右: [84, 22], 遊: [32, 41], 二: [68, 41], 三: [14, 63], 一: [86, 63], 投: [50, 63], 捕: [50, 89] };
+let editingId = null;
+let formPos = [];
+
+// 保存データや貼り付けた文字は形が崩れている可能性があるので整えて使う
+function normalize(data) {
+  const players = (Array.isArray(data.players) ? data.players : [])
+    .filter(p => p && typeof p.id === 'string' && typeof p.name === 'string')
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      num: String(p.num ?? ''),
+      // 以前の「左・中・右」で登録されたデータは「外」にまとめる
+      pos: [...new Set((Array.isArray(p.pos) ? p.pos : []).map(x => OUTFIELD.includes(x) ? '外' : x))]
+        .filter(x => APTITUDES.includes(x)),
+      cond: CONDS[p.cond] ? p.cond : 0,
+      absent: !!p.absent,
+    }));
+  const ids = new Set(players.map(p => p.id));
+  const slots = (list, dh) => {
+    const used = new Set();
+    return emptySlots(dh).map((empty, i) => {
+      if (i === PITCHER && !dh) return empty;
+      const s = (Array.isArray(list) && list[i]) || empty;
+      const id = ids.has(s.id) && !used.has(s.id) ? s.id : null;
+      if (id) used.add(id);
+      if (i === PITCHER) return { id, pos: '投' };
+      const valid = dh ? s.pos === 'DH' || (s.pos !== '投' && POSITIONS.includes(s.pos)) : POSITIONS.includes(s.pos);
+      return { id, pos: valid ? s.pos : '' };
+    });
+  };
+  const saved = (Array.isArray(data.saved) ? data.saved : [])
+    .filter(x => x && typeof x.name === 'string')
+    .map(x => ({ name: x.name, dh: !!x.dh, slots: slots(x.slots, !!x.dh) }));
+  return { players, dh: !!data.dh, slots: slots(data.slots, !!data.dh), saved };
+}
+
+function load() {
+  try {
+    return normalize(JSON.parse(localStorage.getItem(KEY)) || {});
+  } catch {
+    return normalize({});
+  }
+}
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    toast('保存できません（プライベートモード？）');
+  }
+}
+
+function update() { persist(); render(); }
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function toast(message) {
+  const t = $('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+const player = id => state.players.find(p => p.id === id);
+// 背番号の小さい順（背番号なしは最後）。元の配列は変えない
+const byNumber = list => {
+  const key = p => p.num === '' ? Infinity : Number(p.num);
+  return [...list].sort((a, b) => key(a) === key(b) ? 0 : key(a) - key(b));
+};
+const starterIds = () => new Set(state.slots.map(s => s.id).filter(Boolean));
+
+// 色を分割して塗る。左端がメイン、以降は投手→捕手→内野手→外野手の順
+function plateColor(p) {
+  if (!p.pos.length) return '#fff';
+  const all = p.pos.map(x => COLORS[x]);
+  const main = all[0];
+  const colors = [main, ...COLOR_ORDER.filter(c => c !== main && all.includes(c))];
+  const step = 100 / colors.length;
+  const stops = colors.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`);
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+
+// 名前は4文字分の幅に均等割り付け。5文字以上は横に縮めて収める
+const NAME_WIDTH = 4;
+function nameBox(name) {
+  const chars = Array.from(name.replace(/\s/g, ''));
+  const box = el('span', { className: 'chars' + (chars.length === 1 ? ' single' : '') },
+    ...chars.map(c => el('span', {}, c)));
+  if (chars.length > NAME_WIDTH) {
+    box.style.width = chars.length + 'em';
+    box.style.transform = `scaleX(${NAME_WIDTH / chars.length})`;
+  }
+  return el('span', { className: 'name' }, box);
+}
+
+function plate(p, target, isSelected) {
+  const button = el('button', { type: 'button', className: 'plate' + (isSelected ? ' selected' : '') });
+  if (p) {
+    button.style.background = plateColor(p);
+    button.append(el('span', { className: 'num' }, p.num), nameBox(p.name));
+    button.setAttribute('aria-label', [p.num, p.name].filter(Boolean).join(' '));
+  } else {
+    button.classList.add('empty');
+    button.textContent = '空き';
+  }
+  button.onclick = () => tap(target);
+  return button;
+}
+
+function condButton(p) {
+  const c = CONDS[p.cond];
+  const button = el('button', { type: 'button', className: 'cond', title: '調子：' + c.label }, c.mark);
+  button.setAttribute('aria-label', '調子：' + c.label);
+  button.style.color = c.color;
+  button.onclick = () => {
+    p.cond = (p.cond + 1) % CONDS.length;
+    update();
+    toast('調子：' + CONDS[p.cond].label);
+  };
+  return button;
+}
+
+// その守備位置についている打順の番号（いなければ -1）
+const holder = pos => state.slots.findIndex(s => s.id && s.pos === pos);
+
+// 守備位置の一覧（DH制のときはDHも含む）
+const fieldPositions = () => state.dh ? [...POSITIONS, 'DH'] : POSITIONS;
+
+// 打順の空いている枠。指定の守備位置の枠を優先する
+const emptyBatter = pos => {
+  const batters = state.slots.slice(0, PITCHER);
+  return batters.find(s => !s.id && s.pos === pos) || batters.find(s => !s.id);
+};
+
+// 選手を空いている守備位置へ移す
+function moveTo(index, pos) {
+  const from = state.slots[index];
+  if (state.dh && pos === '投') {
+    state.slots[PITCHER].id = from.id;
+    from.id = null;
+  } else if (index === PITCHER) {
+    const slot = emptyBatter(pos);
+    if (!slot) return toast('打順に空きがありません');
+    Object.assign(slot, { id: from.id, pos });
+    from.id = null;
+  } else {
+    from.pos = pos;
+  }
+}
+
+function swapPlayers(i, j) {
+  const a = state.slots[i], b = state.slots[j];
+  [a.id, b.id] = [b.id, a.id];
+}
+
+// DH制の切り替え
+function toggleDH() {
+  const pitcher = state.slots[PITCHER];
+  if (!state.dh) {
+    // 投手は打順から外れ、空いた打順にDHが入る
+    const slot = state.slots.find(s => s.pos === '投');
+    if (slot) {
+      pitcher.id = slot.id;
+      slot.id = null;
+      slot.pos = 'DH';
+    }
+    pitcher.pos = '投';
+    state.dh = true;
+  } else {
+    // 投手がDHの打順に入り、DHの選手はベンチへ
+    const slot = state.slots.slice(0, PITCHER).find(s => s.pos === 'DH') || emptyBatter('投');
+    if (slot) Object.assign(slot, { id: pitcher.id, pos: '投' });
+    Object.assign(pitcher, { id: null, pos: '' });
+    state.dh = false;
+  }
+  selected = null;
+  update();
+}
+
+// フィールド上の操作。守備位置を基準に入れ替える
+function tapField(a, b) {
+  selected = null;
+  if (a.type === 'field' && b.type === 'field') {
+    if (a.pos === b.pos) return render();
+    const i = holder(a.pos), j = holder(b.pos);
+    if (i >= 0 && j >= 0) {
+      // 打順に入らない投手との入れ替えは選手だけを交換する
+      if (i === PITCHER || j === PITCHER) swapPlayers(i, j);
+      else [state.slots[i].pos, state.slots[j].pos] = [b.pos, a.pos];
+    } else if (i >= 0) moveTo(i, b.pos);
+    else if (j >= 0) moveTo(j, a.pos);
+    return update();
+  }
+  const field = a.type === 'field' ? a : b;
+  const other = a.type === 'field' ? b : a;
+  const index = holder(field.pos);
+  if (other.type === 'bench') {
+    // 守っている選手と交代。空いた守備位置なら空いている打順に入る
+    const slot = index >= 0 ? state.slots[index]
+      : state.dh && field.pos === '投' ? state.slots[PITCHER] : emptyBatter(field.pos);
+    if (!slot) toast('打順に空きがありません');
+    else Object.assign(slot, { id: other.id, pos: field.pos });
+    return update();
+  }
+  // 打順の選手を選んでから空いた守備位置をタップすると、そこを守る
+  if (index < 0 && state.slots[other.index].id) {
+    moveTo(other.index, field.pos);
+    return update();
+  }
+  selected = b;
+  render();
+}
+
+// 2か所を順にタップすると入れ替える
+function tap(target) {
+  if (selected && (selected.type === 'field' || target.type === 'field')) return tapField(selected, target);
+  if (target.type === 'field') {
+    selected = target;
+    return render();
+  }
+  if (!selected) {
+    if (target.type === 'bench' || state.slots[target.index].id || starterIds().size < state.players.length) {
+      selected = target;
+    }
+    return render();
+  }
+  const a = selected, b = target;
+  selected = null;
+  if (a.type === 'slot' && b.type === 'slot') {
+    // 打順の入れ替え（守備位置は選手と一緒に移動）。投手枠との入れ替えは選手だけ
+    if (a.index === PITCHER || b.index === PITCHER) swapPlayers(a.index, b.index);
+    else [state.slots[a.index], state.slots[b.index]] = [state.slots[b.index], state.slots[a.index]];
+  } else if (a.type !== b.type) {
+    // ベンチの選手と交代（守備位置は打順の枠に残る）
+    const slot = state.slots[a.type === 'slot' ? a.index : b.index];
+    const incoming = player(a.type === 'bench' ? a.id : b.id);
+    slot.id = incoming.id;
+    if (!slot.pos) {
+      const used = state.slots.map(s => s.id && s.pos);
+      const candidates = incoming.pos.flatMap(x => x === '外' ? OUTFIELD : [x])
+        .filter(x => !(state.dh && x === '投'));
+      if (state.dh) candidates.push('DH');
+      slot.pos = candidates.find(x => !used.includes(x)) || '';
+    }
+  } else if (a.id !== b.id) {
+    selected = b;
+  }
+  update();
+}
+
+function renderField() {
+  $('spots').replaceChildren(...fieldPositions().map(pos => {
+    const index = holder(pos);
+    const p = index >= 0 ? player(state.slots[index].id) : null;
+    const isSelected = (selected?.type === 'field' && selected.pos === pos)
+      || (selected?.type === 'slot' && index >= 0 && selected.index === index);
+    const button = plate(p, { type: 'field', pos }, isSelected);
+    const spot = el('div', { className: 'spot' },
+      el('span', { className: 'tag' }, p && index !== PITCHER ? `${index + 1}番｜${pos}` : pos), button);
+    spot.dataset.pos = pos;
+    spot.style.left = SPOTS[pos][0] + '%';
+    spot.style.top = SPOTS[pos][1] + '%';
+    return spot;
+  }));
+}
+
+function renderOrder() {
+  renderField();
+  const starters = $('starters');
+  $('dhBtn').textContent = 'DH制：' + (state.dh ? 'あり' : 'なし');
+  $('dhBtn').classList.toggle('on', state.dh);
+  starters.replaceChildren(...state.slots.slice(0, state.dh ? 10 : 9).map((slot, i) => {
+    const p = player(slot.id);
+    const row = el('div', { className: 'row' }, el('span', { className: 'order' }, i === PITCHER ? 'P' : String(i + 1)));
+    row.append(plate(p, { type: 'slot', index: i }, selected?.type === 'slot' && selected.index === i));
+    if (p) row.append(condButton(p));
+    const pos = el('button', { type: 'button', className: 'pos' }, slot.pos || '守');
+    pos.style.background = COLORS[slot.pos] || '#fff';
+    if (!slot.pos) pos.style.color = '#9aa9b8';
+    if (i === PITCHER) pos.disabled = true;
+    else pos.onclick = () => openPosDialog(i);
+    row.append(pos);
+    return row;
+  }));
+
+  const used = starterIds();
+  const others = byNumber(state.players.filter(p => !used.has(p.id)));
+  const benchPlayers = others.filter(p => !p.absent);
+  const bench = $('bench');
+  bench.replaceChildren(...benchPlayers.map(p => {
+    const row = el('div', { className: 'row' });
+    row.append(plate(p, { type: 'bench', id: p.id }, selected?.type === 'bench' && selected.id === p.id), condButton(p));
+    return row;
+  }));
+  if (!benchPlayers.length) {
+    bench.append(el('p', { className: 'hint' }, state.players.length ? 'ベンチの選手はいません' : '下の「選手登録」から選手を登録してください'));
+  }
+  // 選んだベンチの選手を欠席にする
+  if (selected?.type === 'bench') {
+    const target = player(selected.id);
+    const off = el('button', { type: 'button', className: 'btn sub', id: 'absentBtn' }, `${target.name} を欠席にする`);
+    off.style.width = '100%';
+    off.style.marginBottom = '6px';
+    off.onclick = () => { target.absent = true; selected = null; update(); };
+    bench.prepend(off);
+  }
+  // 選んだ先発をベンチに下げる
+  const chosen = selected?.type === 'slot' ? selected.index : selected?.type === 'field' ? holder(selected.pos) : -1;
+  if (chosen >= 0 && state.slots[chosen].id) {
+    const down = el('button', { type: 'button', className: 'btn sub' }, '選んだ選手をベンチに下げる');
+    down.style.width = '100%';
+    down.onclick = () => {
+      state.slots[chosen].id = null;
+      selected = null;
+      update();
+    };
+    bench.prepend(down);
+    down.style.marginBottom = '6px';
+  }
+
+  const absent = others.filter(p => p.absent);
+  $('absentArea').replaceChildren();
+  if (absent.length) {
+    const chips = el('div', { className: 'btns' });
+    absent.forEach(p => {
+      const back = el('button', { type: 'button', className: 'btn sub' }, `${p.name} を戻す`);
+      back.onclick = () => { p.absent = false; update(); };
+      chips.append(back);
+    });
+    $('absentArea').append(el('h2', {}, '欠席'), chips);
+  }
+
+  const filled = state.slots.filter(s => s.id);
+  const warnings = [];
+  const dup = fieldPositions().filter(x => filled.filter(s => s.pos === x).length > 1);
+  if (dup.length) warnings.push(`守備位置が重複：${dup.join('・')}`);
+  if (filled.length === (state.dh ? 10 : 9)) {
+    const missing = fieldPositions().filter(x => !filled.some(s => s.pos === x));
+    if (missing.length) warnings.push(`守備位置が未定：${missing.join('・')}`);
+  }
+  $('warn').textContent = warnings.join(' ／ ');
+  $('hint').textContent = selected ? '入れ替える相手をタップ（もう一度タップで解除）'
+    : '2か所タップで入れ替え（下の表は打順、フィールドは守備位置）';
+}
+
+function openPosDialog(index) {
+  const slot = state.slots[index];
+  const p = player(slot.id);
+  $('posTitle').textContent = `${index + 1}番 ${p ? p.name : ''} の守備位置`;
+  const choose = value => {
+    // 他の選手が使っている位置を選んだら交換する
+    const other = state.slots.find(s => s !== slot && value && s.pos === value);
+    if (other) other.pos = slot.pos;
+    slot.pos = value;
+    $('posDialog').close();
+    update();
+  };
+  const buttons = fieldPositions().filter(x => !(state.dh && x === '投')).map(x => {
+    const b = el('button', { type: 'button', className: 'chip' }, x);
+    b.style.background = COLORS[x];
+    if (x === slot.pos) b.style.borderColor = '#174a7c';
+    b.onclick = () => choose(x);
+    return b;
+  });
+  const none = el('button', { type: 'button', className: 'chip' }, 'なし');
+  none.onclick = () => choose('');
+  $('posGrid').replaceChildren(...buttons, none);
+  $('posDialog').showModal();
+}
+
+function renderChips() {
+  $('posChips').replaceChildren(...APTITUDES.map(x => {
+    const order = formPos.indexOf(x);
+    const b = el('button', { type: 'button', className: 'chip' + (order >= 0 ? ' on' : '') }, order === 0 ? x + '★' : x);
+    b.onclick = () => {
+      formPos = order >= 0 ? formPos.filter(v => v !== x) : [...formPos, x];
+      renderChips();
+    };
+    return b;
+  }));
+}
+
+function resetForm() {
+  editingId = null;
+  formPos = [];
+  $('playerForm').reset();
+  $('submitBtn').textContent = '登録する';
+  $('cancelBtn').hidden = true;
+  renderChips();
+}
+
+function renderPlayers() {
+  $('count').textContent = `登録選手 ${state.players.length}人`;
+  $('playerList').replaceChildren(...byNumber(state.players).map(p => {
+    const swatch = el('span', { className: 'swatch' });
+    swatch.style.background = p.pos.length ? plateColor(p) : '#dbe6f0';
+    swatch.style.width = '36px';
+    const info = el('div', { className: 'grow' },
+      el('div', {}, p.name),
+      el('div', { className: 'meta' }, [p.num && '背番号' + p.num, p.pos.join('・')].filter(Boolean).join('　')));
+    const edit = el('button', { type: 'button', className: 'btn sub' }, '編集');
+    edit.onclick = () => {
+      editingId = p.id;
+      formPos = [...p.pos];
+      $('pName').value = p.name;
+      $('pNum').value = p.num;
+      $('submitBtn').textContent = '変更を保存';
+      $('cancelBtn').hidden = false;
+      renderChips();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const del = el('button', { type: 'button', className: 'btn danger' }, '削除');
+    del.onclick = () => {
+      if (!confirm(`${p.name} を削除しますか？`)) return;
+      state.players = state.players.filter(v => v.id !== p.id);
+      state = normalize(state);
+      if (editingId === p.id) resetForm();
+      selected = null;
+      update();
+    };
+    return el('div', { className: 'list-item' }, swatch, info, edit, del);
+  }));
+}
+
+function renderSaved() {
+  $('savedList').replaceChildren(...state.saved.map((item, i) => {
+    const loadBtn = el('button', { type: 'button', className: 'btn sub' }, '呼び出す');
+    loadBtn.onclick = () => {
+      if (!confirm(`今のオーダーを「${item.name}」に置き換えますか？`)) return;
+      state.dh = item.dh;
+      state.slots = item.slots.map(s => ({ ...s }));
+      // 呼び出したオーダーに入っている選手は出席に戻す
+      starterIds().forEach(id => { player(id).absent = false; });
+      selected = null;
+      update();
+      showView('order');
+    };
+    const del = el('button', { type: 'button', className: 'btn danger' }, '削除');
+    del.onclick = () => {
+      if (!confirm(`「${item.name}」を削除しますか？`)) return;
+      state.saved.splice(i, 1);
+      update();
+    };
+    return el('div', { className: 'list-item' }, el('div', { className: 'grow' }, item.name), loadBtn, del);
+  }));
+}
+
+function render() {
+  renderOrder();
+  renderPlayers();
+  renderSaved();
+}
+
+function orderText() {
+  const label = p => p.num ? `${p.name}（${p.num}）` : p.name;
+  const lines = ['【スタメン】'];
+  state.slots.slice(0, PITCHER).forEach((s, i) => {
+    const p = player(s.id);
+    lines.push(`${i + 1}番 ${s.pos || '－'} ${p ? label(p) : ''}`.trimEnd());
+  });
+  if (state.dh) {
+    const p = player(state.slots[PITCHER].id);
+    lines.push(`投手 ${p ? label(p) : ''}`.trimEnd());
+  }
+  const used = starterIds();
+  const bench = byNumber(state.players.filter(p => !used.has(p.id) && !p.absent));
+  if (bench.length) lines.push('', '【ベンチ】', bench.map(label).join('、'));
+  return lines.join('\n');
+}
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('コピーしました');
+  } catch {
+    prompt('長押しでコピーしてください', text);
+  }
+}
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => { selected = null; render(); showView(b.dataset.view); };
+});
+
+$('playerForm').onsubmit = event => {
+  event.preventDefault();
+  const name = $('pName').value.trim();
+  if (!name) return toast('名前を入力してください');
+  const values = { name, num: $('pNum').value, pos: formPos };
+  if (editingId) {
+    Object.assign(player(editingId), values);
+    toast('変更しました');
+  } else {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    state.players.push({ id, ...values, cond: 0, absent: false });
+    toast(`${name} を登録しました`);
+  }
+  resetForm();
+  update();
+};
+$('cancelBtn').onclick = resetForm;
+$('posClose').onclick = () => $('posDialog').close();
+$('copyBtn').onclick = () => copy(orderText());
+$('clearBtn').onclick = () => {
+  if (!confirm('スタメンを全員ベンチに戻しますか？')) return;
+  state.slots = emptySlots(state.dh);
+  selected = null;
+  update();
+};
+$('dhBtn').onclick = toggleDH;
+$('saveBtn').onclick = () => {
+  const name = $('saveName').value.trim();
+  if (!name) return toast('保存する名前を入力してください');
+  const item = { name, dh: state.dh, slots: state.slots.map(s => ({ ...s })) };
+  const index = state.saved.findIndex(x => x.name === name);
+  if (index >= 0) {
+    if (!confirm(`「${name}」を上書きしますか？`)) return;
+    state.saved[index] = item;
+  } else {
+    state.saved.unshift(item);
+  }
+  $('saveName').value = '';
+  update();
+  toast('保存しました');
+};
+$('exportBtn').onclick = () => {
+  $('backupText').value = JSON.stringify(state);
+  copy($('backupText').value);
+};
+$('importBtn').onclick = () => {
+  let data;
+  try {
+    data = JSON.parse($('backupText').value);
+    if (!Array.isArray(data.players)) throw new Error();
+  } catch {
+    return toast('バックアップの文字が正しくありません');
+  }
+  if (!confirm('今のデータを置き換えますか？')) return;
+  state = normalize(data);
+  selected = null;
+  $('backupText').value = '';
+  resetForm();
+  update();
+  toast('読み込みました');
+};
+
+resetForm();
+render();
+</script>
+</body>
+</html>
