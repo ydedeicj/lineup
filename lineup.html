@@ -17,7 +17,7 @@
   }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; touch-action: manipulation; }
-  header { background: #174a7c; color: #fff; font-size: 14px; padding: calc(4px + env(safe-area-inset-top)) 12px 4px; text-align: center; font-weight: bold; }
+  header { height: calc(env(safe-area-inset-top) + 14px); }
   main { max-width: 760px; margin: 0 auto; padding: 6px 10px; }
   .view { display: none; }
   .view.active { display: block; }
@@ -25,8 +25,16 @@
   .hint { font-size: 13px; color: #52677d; text-align: center; margin: 4px 0; }
   .warn { font-size: 13px; background: #fff3cd; border: 1px solid #e0b64a; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
   .warn:empty { display: none; }
-  .columns { display: grid; gap: 0 16px; }
-  @media (min-width: 640px) { .columns { grid-template-columns: 1fr 1fr; align-items: start; } }
+  /* 左がスタメン、右がベンチ */
+  .lineup { --plate: min(120px, 30.8vw); display: grid; grid-template-columns: auto var(--plate); justify-content: center; gap: 0 24px; align-items: start; }
+  .lineup .row { gap: 4px; }
+  .lineup .row .plate { flex: 0 0 var(--plate); padding: 2px 2px 2px 19px; }
+  .lineup .plate .num { left: 4px; font-size: 10px; }
+  .lineup .plate .name { font-size: min(18px, 4.6vw); }
+  .lineup .plate.empty { padding: 2px; }
+  .lineup .order { width: 18px; font-size: 20px; }
+  .lineup .pos { width: 34px; }
+  .lineup .btn { padding: 6px 4px; font-size: 13px; }
 
   .row { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 2px; }
   /* 打順・ベンチのプレートは幅を抑える */
@@ -43,23 +51,22 @@
   .plate .chars.single { justify-content: center; }
   .plate.empty { border-style: dashed; background: transparent; color: #7b8da0; justify-content: center; font-size: 14px; }
   .plate.selected { outline: 4px solid #e4572e; outline-offset: -1px; }
-  .cond, .pos { flex: none; height: 36px; border-radius: 8px; border: 2px solid rgba(0,0,0,.25); font-weight: bold; background: #fff; }
-  .cond { width: 40px; font-size: 20px; }
+  .pos { flex: none; height: 36px; border-radius: 8px; border: 2px solid rgba(0,0,0,.25); font-weight: bold; background: #fff; }
   .pos { width: 46px; font-size: 18px; }
 
   .field { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 360 / 245; border-radius: 10px; overflow: hidden; }
   .field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .spot { position: absolute; transform: translate(-50%, -50%); width: 23%; display: flex; flex-direction: column; align-items: center; }
+  .spot { position: absolute; transform: translate(-50%, -50%); width: 18.4%; display: flex; flex-direction: column; align-items: center; }
   .spot .tag { font-size: 10px; font-weight: 800; line-height: 1.3; background: #1d2b3a; color: #fff; border-radius: 4px 4px 0 0; padding: 0 6px; white-space: nowrap; }
-  .spot .plate { flex: none; width: 100%; min-height: 28px; padding: 0 1px 0 17px; border-radius: 6px; }
-  .spot .plate .num { left: 3px; font-size: 9px; }
+  .spot .plate { flex: none; width: 100%; min-height: 28px; padding: 0 0 0 13px; border-radius: 6px; }
+  .spot .plate .num { left: 2px; font-size: 8px; }
+  .spot .plate.wide-num { padding-left: 16px; }
+  .spot .plate.wide-num .num { left: 1px; }
   .spot .plate.empty { padding: 0; }
-  .spot .plate .name { font-size: min(14px, 3.4vw); }
+  .spot .plate .name { font-size: min(12px, 3vw); }
   .spot .plate.empty { background: rgba(255,255,255,.75); }
 
-  .order-head { display: flex; gap: 6px; margin: 4px 0; }
-  .order-head h2 { flex: 1; margin: 0; align-self: center; }
-  .dh-btn { flex: none; min-height: 30px; padding: 2px 12px; border: 2px solid #3b78ad; border-radius: 99px; background: #fff; color: #174a7c; font-size: 13px; font-weight: 800; }
+  .dh-btn { display: block; margin: 4px auto 0; min-height: 30px; padding: 2px 12px; border: 2px solid #3b78ad; border-radius: 99px; background: #fff; color: #174a7c; font-size: 13px; font-weight: 800; }
   .dh-btn.on { background: #174a7c; color: #fff; }
 
   .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -79,6 +86,8 @@
   .list-item .btn { min-height: 38px; padding: 4px 10px; font-size: 13px; }
   .swatch { width: 10px; height: 34px; border-radius: 4px; flex: none; }
   .meta { font-size: 12px; color: #52677d; }
+  .list-item .btn.attend { min-width: 62px; }
+  .list-item .btn.attend.off { background: #6b7c8f; color: #fff; }
 
   nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid #c4d2df; padding-bottom: env(safe-area-inset-bottom); }
   nav button { flex: 1; height: 50px; border: none; background: none; font-size: 14px; color: #7b8da0; font-weight: bold; }
@@ -93,38 +102,35 @@
 </style>
 </head>
 <body>
-<header>⚾ オーダー表</header>
+<header></header>
 
 <main>
   <section class="view active" id="view-order">
     <div class="warn" id="warn"></div>
-    <div class="columns">
+    <div class="field">
+      <svg viewBox="0 0 360 270" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="360" height="270" fill="#4f9a52"/>
+        <path d="M180 245 L0 95 L0 75 Q180 -45 360 75 L360 95 Z" fill="#6cb86a"/>
+        <path d="M180 250 L80 166 Q180 50 280 166 Z" fill="#d6a872"/>
+        <path d="M180 222 L128 170 L180 125 L232 170 Z" fill="#6cb86a"/>
+        <path d="M0 95 L180 245 L360 95" fill="none" stroke="#fff" stroke-width="2"/>
+        <circle cx="180" cy="176" r="13" fill="#d6a872"/>
+        <circle cx="180" cy="242" r="19" fill="#d6a872"/>
+      </svg>
+      <div id="spots"></div>
+    </div>
+    <div class="lineup">
       <div>
-        <div class="field">
-          <svg viewBox="0 0 360 270" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="360" height="270" fill="#4f9a52"/>
-            <path d="M180 245 L0 95 L0 75 Q180 -45 360 75 L360 95 Z" fill="#6cb86a"/>
-            <path d="M180 250 L80 166 Q180 50 280 166 Z" fill="#d6a872"/>
-            <path d="M180 222 L128 170 L180 125 L232 170 Z" fill="#6cb86a"/>
-            <path d="M0 95 L180 245 L360 95" fill="none" stroke="#fff" stroke-width="2"/>
-            <circle cx="180" cy="176" r="13" fill="#d6a872"/>
-            <circle cx="180" cy="242" r="19" fill="#d6a872"/>
-          </svg>
-          <div id="spots"></div>
-        </div>
+        <h2>スターティングオーダー</h2>
+        <div id="starters"></div>
+        <button type="button" class="dh-btn" id="dhBtn"></button>
       </div>
       <div>
-        <div class="order-head">
-          <h2>スターティングオーダー</h2>
-          <button type="button" class="dh-btn" id="dhBtn"></button>
-        </div>
-        <div id="starters"></div>
+        <h2>ベンチ</h2>
+        <div id="bench"></div>
       </div>
     </div>
     <p class="hint" id="hint"></p>
-    <h2>ベンチ</h2>
-    <div id="bench"></div>
-    <div id="absentArea"></div>
     <div class="btns">
       <button class="btn" id="copyBtn">LINE用にコピー</button>
       <button class="btn danger" id="clearBtn">オーダーを空にする</button>
@@ -194,15 +200,6 @@ const OUTFIELD = ['左', '中', '右'];
 const COLORS = { 投: '#ffb3b3', 捕: '#a9d4ff', 一: '#ffe08a', 二: '#ffe08a', 三: '#ffe08a', 遊: '#ffe08a', 左: '#b9e8a0', 中: '#b9e8a0', 右: '#b9e8a0', 外: '#b9e8a0', DH: '#d9c8f0' };
 // プレートのサブの色を左から並べる順（投手→捕手→内野手→外野手）
 const COLOR_ORDER = [COLORS.投, COLORS.捕, COLORS.一, COLORS.外];
-// 調子: 0=指定なし
-const CONDS = [
-  { mark: '－', color: '#9aa9b8', label: '指定なし' },
-  { mark: '↑', color: '#d6336c', label: '絶好調' },
-  { mark: '↗', color: '#e8590c', label: '好調' },
-  { mark: '→', color: '#9c7a00', label: '普通' },
-  { mark: '↘', color: '#1c7ed6', label: '不調' },
-  { mark: '↓', color: '#7048e8', label: '絶不調' },
-];
 
 const $ = id => document.getElementById(id);
 // slots の 0〜8 が打順。PITCHER 番目はDH制のときの投手（打順に入らない）
@@ -227,7 +224,6 @@ function normalize(data) {
       // 以前の「左・中・右」で登録されたデータは「外」にまとめる
       pos: [...new Set((Array.isArray(p.pos) ? p.pos : []).map(x => OUTFIELD.includes(x) ? '外' : x))]
         .filter(x => APTITUDES.includes(x)),
-      cond: CONDS[p.cond] ? p.cond : 0,
       absent: !!p.absent,
     }));
   const ids = new Set(players.map(p => p.id));
@@ -317,6 +313,7 @@ function plate(p, target, isSelected) {
   const button = el('button', { type: 'button', className: 'plate' + (isSelected ? ' selected' : '') });
   if (p) {
     button.style.background = plateColor(p);
+    if (p.num.length > 2) button.classList.add('wide-num');
     button.append(el('span', { className: 'num' }, p.num), nameBox(p.name));
     button.setAttribute('aria-label', [p.num, p.name].filter(Boolean).join(' '));
   } else {
@@ -324,19 +321,6 @@ function plate(p, target, isSelected) {
     button.textContent = '空き';
   }
   button.onclick = () => tap(target);
-  return button;
-}
-
-function condButton(p) {
-  const c = CONDS[p.cond];
-  const button = el('button', { type: 'button', className: 'cond', title: '調子：' + c.label }, c.mark);
-  button.setAttribute('aria-label', '調子：' + c.label);
-  button.style.color = c.color;
-  button.onclick = () => {
-    p.cond = (p.cond + 1) % CONDS.length;
-    update();
-    toast('調子：' + CONDS[p.cond].label);
-  };
   return button;
 }
 
@@ -493,7 +477,6 @@ function renderOrder() {
     const p = player(slot.id);
     const row = el('div', { className: 'row' }, el('span', { className: 'order' }, i === PITCHER ? 'P' : String(i + 1)));
     row.append(plate(p, { type: 'slot', index: i }, selected?.type === 'slot' && selected.index === i));
-    if (p) row.append(condButton(p));
     const pos = el('button', { type: 'button', className: 'pos' }, slot.pos || '守');
     pos.style.background = COLORS[slot.pos] || '#fff';
     if (!slot.pos) pos.style.color = '#9aa9b8';
@@ -509,45 +492,31 @@ function renderOrder() {
   const bench = $('bench');
   bench.replaceChildren(...benchPlayers.map(p => {
     const row = el('div', { className: 'row' });
-    row.append(plate(p, { type: 'bench', id: p.id }, selected?.type === 'bench' && selected.id === p.id), condButton(p));
+    row.append(plate(p, { type: 'bench', id: p.id }, selected?.type === 'bench' && selected.id === p.id));
     return row;
   }));
   if (!benchPlayers.length) {
-    bench.append(el('p', { className: 'hint' }, state.players.length ? 'ベンチの選手はいません' : '下の「選手登録」から選手を登録してください'));
+    bench.append(el('p', { className: 'hint' }, state.players.length ? 'ベンチの選手はいません' : '「選手登録」から登録してください'));
   }
   // 選んだベンチの選手を欠席にする
   if (selected?.type === 'bench') {
     const target = player(selected.id);
     const off = el('button', { type: 'button', className: 'btn sub', id: 'absentBtn' }, `${target.name} を欠席にする`);
     off.style.width = '100%';
-    off.style.marginBottom = '6px';
     off.onclick = () => { target.absent = true; selected = null; update(); };
-    bench.prepend(off);
+    bench.append(off);
   }
   // 選んだ先発をベンチに下げる
   const chosen = selected?.type === 'slot' ? selected.index : selected?.type === 'field' ? holder(selected.pos) : -1;
   if (chosen >= 0 && state.slots[chosen].id) {
-    const down = el('button', { type: 'button', className: 'btn sub' }, '選んだ選手をベンチに下げる');
+    const down = el('button', { type: 'button', className: 'btn sub' }, '選んだ選手を下げる');
     down.style.width = '100%';
     down.onclick = () => {
       state.slots[chosen].id = null;
       selected = null;
       update();
     };
-    bench.prepend(down);
-    down.style.marginBottom = '6px';
-  }
-
-  const absent = others.filter(p => p.absent);
-  $('absentArea').replaceChildren();
-  if (absent.length) {
-    const chips = el('div', { className: 'btns' });
-    absent.forEach(p => {
-      const back = el('button', { type: 'button', className: 'btn sub' }, `${p.name} を戻す`);
-      back.onclick = () => { p.absent = false; update(); };
-      chips.append(back);
-    });
-    $('absentArea').append(el('h2', {}, '欠席'), chips);
+    bench.append(down);
   }
 
   const filled = state.slots.filter(s => s.id);
@@ -560,7 +529,7 @@ function renderOrder() {
   }
   $('warn').textContent = warnings.join(' ／ ');
   $('hint').textContent = selected ? '入れ替える相手をタップ（もう一度タップで解除）'
-    : '2か所タップで入れ替え（下の表は打順、フィールドは守備位置）';
+    : '2か所タップで入れ替え（左下は打順、フィールドは守備位置）';
 }
 
 function openPosDialog(index) {
@@ -610,7 +579,7 @@ function resetForm() {
 }
 
 function renderPlayers() {
-  $('count').textContent = `登録選手 ${state.players.length}人`;
+  $('count').textContent = `登録選手 ${state.players.length}人（欠席 ${state.players.filter(p => p.absent).length}人）`;
   $('playerList').replaceChildren(...byNumber(state.players).map(p => {
     const swatch = el('span', { className: 'swatch' });
     swatch.style.background = p.pos.length ? plateColor(p) : '#dbe6f0';
@@ -638,7 +607,16 @@ function renderPlayers() {
       selected = null;
       update();
     };
-    return el('div', { className: 'list-item' }, swatch, info, edit, del);
+    const attend = el('button', { type: 'button', className: 'btn sub attend' + (p.absent ? ' off' : '') }, p.absent ? '欠席中' : '出席');
+    attend.setAttribute('aria-label', `${p.name}：${p.absent ? '欠席中。押すと出席に戻す' : '出席。押すと欠席にする'}`);
+    attend.onclick = () => {
+      p.absent = !p.absent;
+      // 欠席にした選手は打順からも外す
+      if (p.absent) state.slots.forEach(s => { if (s.id === p.id) s.id = null; });
+      selected = null;
+      update();
+    };
+    return el('div', { className: 'list-item' }, swatch, info, attend, edit, del);
   }));
 }
 
@@ -717,7 +695,7 @@ $('playerForm').onsubmit = event => {
     toast('変更しました');
   } else {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    state.players.push({ id, ...values, cond: 0, absent: false });
+    state.players.push({ id, ...values, absent: false });
     toast(`${name} を登録しました`);
   }
   resetForm();
